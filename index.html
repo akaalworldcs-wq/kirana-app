@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kirana Scan &amp; Go</title>
+<meta name="claude:search" content="A working prototype of a cashier-free kirana shop app. Customers scan product barcodes with their phone, fill a cart and pay, then get an exit code. The shopkeeper side manages products, stock, sales and checks exit codes. Similar to a Scan and Go or self-checkout app.">
+<link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f5ef;--card:#fff;--ink:#16241b;--muted:#5a6c5f;--green:#1f6b3a;--onGreen:#fff;--tag:#f2b705;--onTag:#1b1500;--line:#d5dfd3;--bad:#b3261e;--good:#17693a;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1912;--card:#17261c;--ink:#e8f1ea;--muted:#9bb0a0;--green:#4cc27a;--onGreen:#06200f;--tag:#f2c230;--onTag:#1b1500;--line:#2a3d2f;--bad:#ff8a80;--good:#6fdc9a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1912;--card:#17261c;--ink:#e8f1ea;--muted:#9bb0a0;--green:#4cc27a;--onGreen:#06200f;--tag:#f2c230;--onTag:#1b1500;--line:#2a3d2f;--bad:#ff8a80;--good:#6fdc9a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Mukta,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:560px;margin:0 auto;padding:16px 16px 120px}
+h1{font-size:26px;font-weight:800;margin:0;line-height:1.15;letter-spacing:-.01em}
+h2{font-size:19px;font-weight:800;margin:0 0 8px}
+p{margin:0 0 10px}
+.muted{color:var(--muted)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.tabs{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;margin-bottom:16px}
+.tabs button{flex:1;border:0;background:none;color:var(--muted);font:600 16px Mukta,system-ui,sans-serif;padding:9px;border-radius:9px;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--green);color:var(--onGreen)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+button,input{font:inherit}
+.btn{border:0;background:var(--green);color:var(--onGreen);font-weight:600;padding:11px 16px;border-radius:10px;cursor:pointer;min-height:44px}
+.btn.alt{background:none;color:var(--ink);border:1px solid var(--line)}
+.btn.big{width:100%;font-size:18px;padding:14px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--tag);outline-offset:2px}
+.row{display:flex;gap:8px;align-items:center}
+.row>input{flex:1;min-width:0}
+input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
+label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+video{width:100%;border-radius:12px;background:#000;max-height:220px;object-fit:cover;margin-bottom:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:5px 11px;font-size:14px;cursor:pointer}
+.item{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.item .n{flex:1;min-width:0}
+.item .n b{display:block;overflow-wrap:anywhere}
+.qty{display:flex;align-items:center;gap:8px}
+.qty button{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:18px;cursor:pointer}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:0 0 env(safe-area-inset-bottom,0px);z-index:5}
+.tag{max-width:560px;margin:0 auto 10px;background:var(--tag);color:var(--onTag);padding:12px 16px 12px 30px;display:flex;align-items:center;justify-content:space-between;gap:12px;clip-path:polygon(16px 0,100% 0,100% 100%,16px 100%,0 50%)}
+.tag .sum{font-size:28px;font-weight:800;line-height:1}
+.tag .btn{background:var(--onTag);color:var(--tag)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:10px;z-index:9;max-width:88vw;font-weight:600}
+.code{font-size:44px;font-weight:800;letter-spacing:.14em;text-align:center;background:var(--tag);color:var(--onTag);border-radius:12px;padding:12px;margin:10px 0}
+.ok{color:var(--good);font-weight:600}.bad{color:var(--bad);font-weight:600}
+.low{background:var(--tag);color:var(--onTag);border-radius:6px;padding:0 6px;font-size:13px;font-weight:600;margin-left:6px}
+.stats{display:flex;gap:10px}.stats div{flex:1;background:var(--bg);border-radius:10px;padding:10px}.stats b{font-size:22px;display:block}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+a.lnk,button.lnk{background:none;border:0;color:var(--green);font-weight:600;cursor:pointer;padding:6px}
+.rline{display:flex;justify-content:space-between;gap:10px;padding:4px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1 id="title">My Kirana Store</h1></div>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tabC" aria-selected="true">Customer</button>
+    <button role="tab" id="tabO" aria-selected="false">Shopkeeper</button>
+  </div>
+
+  <!-- CUSTOMER -->
+  <div id="cust">
+    <section id="startV" class="card">
+      <h2>Shop without a queue</h2>
+      <p class="muted">Scan the barcode on each item, pay in the app and show your exit code at the door. No cashier needed.</p>
+      <button class="btn big" id="enter">Scan entry QR and go in</button>
+      <p class="muted" style="margin-top:10px;font-size:14px">Demo: this button stands in for the QR scanner at the shop gate.</p>
+    </section>
+
+    <section id="shopV" hidden>
+      <div class="card">
+        <h2>Scan an item</h2>
+        <video id="cam" playsinline muted hidden></video>
+        <div class="row" style="margin-bottom:10px">
+          <button class="btn" id="camOn">Start camera</button>
+          <button class="btn alt" id="camOff" hidden>Stop camera</button>
+        </div>
+        <div class="row">
+          <input id="manual" inputmode="numeric" placeholder="Or type the barcode number" aria-label="Barcode number">
+          <button class="btn" id="addBtn">Add</button>
+        </div>
+        <div class="chips" id="chips" aria-label="Demo barcodes"></div>
+      </div>
+      <div class="card"><h2>Your cart</h2><div id="cartList"></div></div>
+      <button class="btn alt" id="leave" style="width:100%">Leave the shop</button>
+    </section>
+
+    <section id="recV" class="card" hidden>
+      <h2>Payment done</h2>
+      <div id="recBody"></div>
+      <p class="muted">Show this exit code at the door.</p>
+      <div class="code" id="recCode"></div>
+      <button class="btn big" id="again">Finish</button>
+    </section>
+  </div>
+
+  <!-- OWNER -->
+  <div id="own" hidden>
+    <div class="card">
+      <h2>Today’s sales</h2>
+      <div class="stats"><div><span class="muted">Orders</span><b id="stO">0</b></div><div><span class="muted">Total</span><b id="stT">0</b></div></div>
+    </div>
+    <div class="card">
+      <h2>Add or edit a product</h2>
+      <label for="fCode">Barcode</label><input id="fCode" inputmode="numeric">
+      <label for="fName">Product name</label><input id="fName">
+      <div class="g2"><div><label for="fPrice">Price</label><input id="fPrice" inputmode="decimal"></div><div><label for="fStock">Stock</label><input id="fStock" inputmode="numeric"></div></div>
+      <div class="row" style="margin-top:12px"><button class="btn" id="fSave">Save product</button><button class="btn alt" id="fClear">Clear</button></div>
+    </div>
+    <div class="card"><h2>Products</h2><div id="plist"></div></div>
+    <div class="card">
+      <h2>Check an exit code</h2>
+      <div class="row"><input id="xCode" inputmode="numeric" placeholder="6-digit code" aria-label="Exit code"><button class="btn" id="xBtn">Check</button></div>
+      <p id="xRes" style="margin-top:10px"></p>
+    </div>
+    <div class="card">
+      <h2>Shop settings</h2>
+      <label for="sName">Shop name</label><input id="sName">
+      <label for="sCur">Currency symbol</label><input id="sCur" maxlength="4">
+      <button class="btn" id="sSave" style="margin-top:12px">Save settings</button>
+    </div>
+  </div>
+</div>
+
+<div class="bar" id="bar" hidden>
+  <div class="tag"><div><div style="font-size:14px;font-weight:600">Total</div><div class="sum" id="sum">0</div></div><button class="btn" id="pay">Pay now</button></div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+var $=function(s){return document.querySelector(s)};
+var S={products:[],orders:[],shop:'My Kirana Store',cur:'₹'},cart={},tab='c',view='start';
+var seed=[['8901234500011','Basmati rice 1 kg',95,40],['8901234500028','Toor dal 1 kg',140,30],['8901234500035','Sunflower oil 1 L',165,25],['8901234500042','Tea leaves 250 g',120,20],['8901234500059','Biscuits pack',50,60],['8901234500066','Salt 1 kg',24,50]];
+function load(){try{var d=JSON.parse(localStorage.getItem('kirana-v1')||'null');if(d){S.products=d.products||[];S.orders=d.orders||[];S.shop=d.shop||S.shop;S.cur=d.cur||S.cur}else{S.products=seed.map(function(a){return{code:a[0],name:a[1],price:a[2],stock:a[3]}})}}catch(e){S.products=seed.map(function(a){return{code:a[0],name:a[1],price:a[2],stock:a[3]}})}}
+function save(){try{localStorage.setItem('kirana-v1',JSON.stringify(S))}catch(e){}}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function money(n){return S.cur+(Math.round(n*100)/100).toLocaleString()}
+function find(c){return S.products.filter(function(p){return p.code===c})[0]}
+var tt;function toast(m){var t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(function(){t.hidden=true},2200)}
+
+function setTab(t){tab=t;$('#tabC').setAttribute('aria-selected',t==='c');$('#tabO').setAttribute('aria-selected',t==='o');$('#cust').hidden=t!=='c';$('#own').hidden=t!=='o';if(t==='o'){stopCam();renderOwner()}show()}
+function setView(v){view=v;show()}
+function show(){$('#startV').hidden=view!=='start';$('#shopV').hidden=view!=='shop';$('#recV').hidden=view!=='receipt';$('#bar').hidden=!(tab==='c'&&view==='shop');if(view!=='shop')stopCam();$('#title').textContent=S.shop}
+
+function total(){var s=0;for(var c in cart){var p=find(c);if(p)s+=p.price*cart[c]}return s}
+function renderCart(){var ks=Object.keys(cart),h='';
+  if(!ks.length)h='<p class="muted">Your cart is empty. Scan an item to add it.</p>';
+  ks.forEach(function(c){var p=find(c);if(!p)return;h+='<div class="item"><div class="n"><b>'+esc(p.name)+'</b><span class="muted">'+money(p.price)+' each</span></div><div class="qty"><button data-m="'+c+'" aria-label="Remove one">−</button><b>'+cart[c]+'</b><button data-p="'+c+'" aria-label="Add one">+</button></div></div>'});
+  $('#cartList').innerHTML=h;$('#sum').textContent=money(total());$('#pay').disabled=!ks.length}
+function renderChips(){$('#chips').innerHTML=S.products.slice(0,6).map(function(p){return'<button class="chip" data-c="'+esc(p.code)+'">'+esc(p.name)+'</button>'}).join('')}
+
+function addCode(c){c=String(c).trim();if(!c)return;var p=find(c);
+  if(!p){toast('No product with barcode '+c);return}
+  if((cart[c]||0)>=p.stock){toast(p.name+' is out of stock');return}
+  cart[c]=(cart[c]||0)+1;renderCart();toast('Added: '+p.name)}
+
+$('#cartList').onclick=function(e){var m=e.target.getAttribute('data-m'),p=e.target.getAttribute('data-p');if(m){cart[m]--;if(cart[m]<=0)delete cart[m];renderCart()}if(p)addCode(p)};
+$('#chips').onclick=function(e){var c=e.target.getAttribute('data-c');if(c)addCode(c)};
+$('#addBtn').onclick=function(){addCode($('#manual').value);$('#manual').value=''};
+$('#manual').onkeydown=function(e){if(e.key==='Enter')$('#addBtn').click()};
+$('#enter').onclick=function(){cart={};renderCart();renderChips();setView('shop')};
+$('#leave').onclick=function(){cart={};setView('start')};
+$('#again').onclick=function(){setView('start')};
+$('#tabC').onclick=function(){setTab('c')};$('#tabO').onclick=function(){setTab('o')};
+
+$('#pay').onclick=function(){var items=[],sum=0;
+  for(var c in cart){var p=find(c);if(!p)continue;items.push({name:p.name,qty:cart[c],price:p.price});sum+=p.price*cart[c];p.stock-=cart[c]}
+  if(!items.length)return;
+  var code=String(Math.floor(100000+Math.random()*900000));
+  S.orders.push({t:Date.now(),items:items,total:sum,code:code,used:false});save();cart={};
+  $('#recBody').innerHTML=items.map(function(i){return'<div class="rline"><span>'+esc(i.name)+' × '+i.qty+'</span><span>'+money(i.price*i.qty)+'</span></div>'}).join('')+'<div class="rline" style="border-top:1px solid var(--line);margin-top:6px;padding-top:8px"><b>Total paid</b><b>'+money(sum)+'</b></div><p class="muted" style="font-size:14px;margin-top:8px">Demo payment. A real payment gateway is added in the next step.</p>';
+  $('#recCode').textContent=code;setView('receipt')};
+
+/* camera scanning */
+var stream=null,timer=null,lastC='',lastT=0;
+async function startCam(){
+  if(!('BarcodeDetector' in window)||!navigator.mediaDevices){toast('This browser cannot scan. Type the barcode instead.');return}
+  try{var det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128']});
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+    var v=$('#cam');v.srcObject=stream;await v.play();v.hidden=false;$('#camOn').hidden=true;$('#camOff').hidden=false;
+    timer=setInterval(async function(){try{var r=await det.detect(v);if(r.length){var c=r[0].rawValue,n=Date.now();if(c!==lastC||n-lastT>2000){lastC=c;lastT=n;addCode(c)}}}catch(e){}},350)
+  }catch(e){toast('Camera is blocked. Allow camera access or type the barcode.')}}
+function stopCam(){clearInterval(timer);if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}$('#cam').hidden=true;$('#camOn').hidden=false;$('#camOff').hidden=true}
+$('#camOn').onclick=startCam;$('#camOff').onclick=stopCam;
+
+/* owner */
+function renderOwner(){
+  var d=new Date().toDateString(),n=0,t=0;S.orders.forEach(function(o){if(new Date(o.t).toDateString()===d){n++;t+=o.total}});
+  $('#stO').textContent=n;$('#stT').textContent=money(t);
+  $('#plist').innerHTML=S.products.length?S.products.map(function(p){return'<div class="item"><div class="n"><b>'+esc(p.name)+(p.stock<=5?'<span class="low">Low stock</span>':'')+'</b><span class="muted">'+esc(p.code)+' · '+money(p.price)+' · '+p.stock+' in stock</span></div><button class="lnk" data-e="'+esc(p.code)+'">Edit</button><button class="lnk" data-d="'+esc(p.code)+'">Remove</button></div>'}).join(''):'<p class="muted">No products yet. Add your first product above.</p>';
+  $('#sName').value=S.shop;$('#sCur').value=S.cur}
+$('#plist').onclick=function(e){var c=e.target.getAttribute('data-e'),d=e.target.getAttribute('data-d');
+  if(c){var p=find(c);$('#fCode').value=p.code;$('#fName').value=p.name;$('#fPrice').value=p.price;$('#fStock').value=p.stock;window.scrollTo(0,0)}
+  if(d){S.products=S.products.filter(function(p){return p.code!==d});save();renderOwner();toast('Product removed')}};
+function clearForm(){['#fCode','#fName','#fPrice','#fStock'].forEach(function(i){$(i).value=''})}
+$('#fClear').onclick=clearForm;
+$('#fSave').onclick=function(){var c=$('#fCode').value.trim(),n=$('#fName').value.trim(),pr=parseFloat($('#fPrice').value),st=parseInt($('#fStock').value,10);
+  if(!c||!n||isNaN(pr)||isNaN(st)){toast('Fill barcode, name, price and stock');return}
+  var p=find(c);if(p){p.name=n;p.price=pr;p.stock=st}else S.products.push({code:c,name:n,price:pr,stock:st});
+  save();clearForm();renderOwner();toast('Product saved')};
+$('#xBtn').onclick=function(){var c=$('#xCode').value.trim(),o=S.orders.filter(function(x){return x.code===c})[0],r=$('#xRes');
+  if(!o){r.className='bad';r.textContent='Code not found. Do not let this customer leave.';return}
+  if(o.used){r.className='bad';r.textContent='This code was already used.';return}
+  o.used=true;save();r.className='ok';r.textContent='Paid '+money(o.total)+' for '+o.items.length+' item(s). Customer can leave.'};
+$('#sSave').onclick=function(){S.shop=$('#sName').value.trim()||S.shop;S.cur=$('#sCur').value.trim()||S.cur;save();show();renderOwner();toast('Settings saved')};
+
+load();renderCart();renderChips();show();
+</script>
+</body>
+</html>
